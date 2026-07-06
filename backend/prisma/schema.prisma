@@ -1,0 +1,58 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             String           @id @default(uuid())
+  email          String           @unique
+  name           String?
+  passwordHash   String?          // For local testing/auth
+  role           String           @default("USER")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  resumes        Resume[]
+  jobDescriptions JobDescription[]
+}
+
+model Resume {
+  id             String           @id @default(uuid())
+  userId         String
+  name           String
+  s3Key          String
+  s3Url          String
+  fileType       String
+  parsedData     String?          // Stringified JSON
+  score          Int              @default(0)
+  feedback       String?          // Stringified JSON
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses       ResumeAnalysis[]
+}
+
+model JobDescription {
+  id           String           @id @default(uuid())
+  userId       String
+  title        String
+  content      String
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses     ResumeAnalysis[]
+}
+
+model ResumeAnalysis {
+  id               String          @id @default(uuid())
+  resumeId         String
+  jobDescriptionId String
+  score            Int
+  matchDetails     String          // Stringified JSON
+  createdAt        DateTime        @default(now())
+  resume           Resume          @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  jobDescription   JobDescription  @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+}
